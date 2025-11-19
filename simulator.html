@@ -22,6 +22,17 @@ $(function() {
     var setCircuitData = function(data) {
         $s.setupSimcir($simcir, JSON.parse(data));
     };
+    var setSize = function(width,height) {
+        if (isNaN(width) || isNaN(height)) return;
+        if (width <= 0 || height <= 0) return;
+        var data = JSON.parse(getCircuitData());
+        data.width = width;
+        data.height = height;
+        setCircuitData(JSON.stringify(data));
+    };
+    var getFullscreenSize = function() {
+        return [window.innerWidth-20, window.innerHeight-20];
+    }
     $('#clearBtn').click(function() {
         var ok = confirm('回路を消去しますか？');
         if (ok === false) return;
@@ -33,18 +44,67 @@ $(function() {
     $('#setSizeBtn').click(function() {
         var width = parseInt($('#widthArea').val());
         var height = parseInt($('#heightArea').val());
-        if (isNaN(width) || isNaN(height)) return;
-        if (width <= 0 || height <= 0) return;
-        var data = JSON.parse(getCircuitData());
-        data.width = width;
-        data.height = height;
-        setCircuitData(JSON.stringify(data));
+        setSize(width, height);
+    });
+    $('#setFullSizeBtn').click(function() {
+        const [w,h] = getFullscreenSize();
+        setSize(w, h);
     });
     $('#setCircuitBtn').click(function() {
         setCircuitData($('#dataArea').val());
     });
+
+    // --------------- SAVE/LOAD ---------------
+
+    var saveCircuitData = async function() {
+        const dlElem = document.createElement("a");
+        const blob = new Blob(
+            [getCircuitData()], 
+            {type: "application/json"}
+        );
+        const url = URL.createObjectURL(blob);
+        document.body.appendChild(dlElem);
+        dlElem.href = url;
+        dlElem.download = "myCircuitData.json";
+        dlElem.click();
+        dlElem.remove();
+        window.URL.revokeObjectURL(blob);
+    };
+
+    var loadCircuitData = async function() {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "application/json"
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    setCircuitData(e.target.result);
+                };
+                reader.readAsText(file);
+            }
+        };
+        input.click();
+        input.remove();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+            if (e.key == 's') {
+                e.preventDefault();
+                saveCircuitData();
+            } else if (e.key == 'o') {
+                e.preventDefault();
+                loadCircuitData();
+            }
+        }
+    });
+
+    // ----------------------------------------
     
-    setCircuitData('{"width":800,"height":600,"showToolbox":true,"toolbox":[{"type":"In"},{"type":"Out"},{"type":"Joint"},{"type":"OSC","freq":1,"label":"CLK(1Hz)"},{"type":"OSC","freq":10,"label":"CLK(10Hz)"},{"type":"DC"},{"type":"LED","label":"LED(R)"},{"type":"LED","color":"#00ff00","label":"LED(G)"},{"type":"LED","color":"#0000ff","label":"LED(B)"},{"type":"PushOff"},{"type":"PushOn"},{"type":"Toggle"},{"type":"BUF"},{"type":"NOT"},{"type":"AND"},{"type":"AND","numInputs":"3","label":"AND(3)"},{"type":"NAND"},{"type":"OR"},{"type":"OR","numInputs":"3","label":"OR(3)"},{"type":"OR","numInputs":"4","label":"OR(4)"},{"type":"NOR"},{"type":"XOR"},{"type":"XNOR"},{"type":"7seg"},{"type":"16seg"},{"type":"4bit7seg"},{"type":"RS-FF"},{"type":"JK-FF"},{"type":"T-FF"},{"type":"D-FF"},{"type":"HalfAdder"},{"type":"FullAdder"},{"type":"JK-FF(CP)"},{"type":"D-FF(CP)"},{"type":"MUX"}],"devices":[],"connectors":[]}');
+    const [w,h] = getFullscreenSize();
+    setCircuitData(`{"width":${w},"height":${h},"showToolbox":true,"toolbox":[{"type":"In"},{"type":"Out"},{"type":"Joint"},{"type":"OSC","freq":1,"label":"CLK(1Hz)"},{"type":"OSC","freq":10,"label":"CLK(10Hz)"},{"type":"DC"},{"type":"LED","label":"LED(R)"},{"type":"LED","color":"#00ff00","label":"LED(G)"},{"type":"LED","color":"#0000ff","label":"LED(B)"},{"type":"PushOff"},{"type":"PushOn"},{"type":"Toggle"},{"type":"BUF"},{"type":"NOT"},{"type":"AND"},{"type":"AND","numInputs":"3","label":"AND(3)"},{"type":"NAND"},{"type":"OR"},{"type":"OR","numInputs":"3","label":"OR(3)"},{"type":"OR","numInputs":"4","label":"OR(4)"},{"type":"NOR"},{"type":"XOR"},{"type":"XNOR"},{"type":"7seg"},{"type":"16seg"},{"type":"4bit7seg"},{"type":"RS-FF"},{"type":"JK-FF"},{"type":"T-FF"},{"type":"D-FF"},{"type":"HalfAdder"},{"type":"FullAdder"},{"type":"JK-FF(CP)"},{"type":"D-FF(CP)"},{"type":"MUX"}],"devices":[],"connectors":[]}`);
 });
         </script>
         <title></title>
@@ -60,6 +120,7 @@ $(function() {
             x
             <input id="heightArea" type="text" size="4" maxlength="4">
             <button id="setSizeBtn">Set</button>
+            <button id="setFullSizeBtn">Fullscreen</button>
         </div>
         <div>
             Circuit data<br>
